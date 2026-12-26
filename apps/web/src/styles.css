@@ -109,7 +109,10 @@ h1, h2, strong, .option > span, .primary, .secondary, .plain, .action, .clock, .
 
 /* ---------- Màn hình chính: chính là bàn cờ ---------- */
 .home { background: var(--moss); color: var(--moss-text); display: flex; flex-direction: column; }
-.hero { position: relative; overflow: hidden; width: 100%; height: min(111.1vw, 50vh); background: var(--wood); flex: none; }
+.hero { position: relative; overflow: hidden; width: 100%; height: 111.1vw; background: var(--wood); flex: none; }
+/* Chiều cao luôn cắt giữa hai hàng để không quân nào bị xén đôi */
+@media (min-aspect-ratio: 100/203) { .hero { height: 88.9vw; } }
+@media (min-aspect-ratio: 100/182) { .hero { height: 66.7vw; } }
 .hero-board { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); }
 .home .board { filter: none; }
 .home .bg-river { display: none; }
@@ -195,6 +198,7 @@ h1, h2, strong, .option > span, .primary, .secondary, .plain, .action, .clock, .
 .strip-king { width: 38px; height: 38px; flex: none; opacity: .55; }
 .strip.on .strip-king { opacity: 1; }
 .strip-name { font-size: 18px; line-height: 1.15; flex: none; max-width: 45%; }
+.strip.on .strip-name small { margin-top: 5px; }
 .strip-name small { display: block; font: 500 14px/1.3 'Be Vietnam Pro', sans-serif; color: var(--soft); }
 .thinking::after { content: ''; animation: dots 1.2s steps(4) infinite; }
 @keyframes dots { 0% { content: ''; } 25% { content: '.'; } 50% { content: '..'; } 75% { content: '...'; } }
@@ -263,7 +267,6 @@ h1, h2, strong, .option > span, .primary, .secondary, .plain, .action, .clock, .
   .row { min-height: 66px; }
   .row-piece { width: 50px; height: 50px; margin-left: calc(100vw / 6 - 25px); }
   .row-text strong { font-size: 21px; }
-  .hero { height: 40vh; }
   .menu { padding-top: 6px; padding-bottom: 4px; }
   .lesson .play-board { width: min(100%, calc((var(--h) - var(--sat) - var(--sab) - 270px) * .9)); }
 }

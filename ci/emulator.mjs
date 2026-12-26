@@ -30,7 +30,7 @@ const until = async (f, what, ms = 30000) => {
 
 adb('install', '-r', '-g', apk);
 sh('svc wifi disable; svc data disable'); // app phải chạy được khi không có mạng
-sh('logcat -c');
+sh('logcat -c || true');
 sh('settings put system screen_off_timeout 1800000');
 note(`Android API ${sh('getprop ro.build.version.sdk')}, WebView ${sh("dumpsys package com.google.android.webview | grep -m1 versionName || true")}`);
 const launch = () => sh(`am start -W -n ${ACT}`);
@@ -139,7 +139,7 @@ async function play() {
   assert.match(text, /Bạn thắng/i);
   await sleep(500);
   shot('ket-qua');
-  note(`Đạt: chạm tay thật, thắng máy sau ${n} lượt (${text.split('\n')[1]})`);
+  note(`Đạt: chạm tay thật, thắng máy sau ${n} lượt (${text.split('\n').filter(Boolean)[1]})`);
 
   // Nút lùi: đóng bảng, hỏi trước khi rời ván, rồi về màn hình chính
   sh('input keyevent KEYCODE_BACK');
@@ -166,6 +166,7 @@ async function play() {
     sh(`cmd uimode night ${dark ? 'yes' : 'no'}`);
     await sleep(1200);
     const k = dark ? 'toi' : 'sang';
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), dark ? 'dark' : 'light', 'giao diện phải đổi sáng/tối theo máy');
     await press('Vào lại ván');
     await sleep(500);
     shot(`van-${k}`);
@@ -186,14 +187,13 @@ async function play() {
     sh('input keyevent KEYCODE_BACK');
     await sleep(500);
   }
-  sh('cmd uimode night no');
   note('Đạt: đi qua mọi màn hình, sáng và tối');
 }
 
 async function finish() {
   await device?.close();
   if (Number(api) > 27) {
-    // Tắt hẳn app rồi mở lại: ván dở vẫn còn
+    // Tắt hẳn app rồi mở lại (máy đang ở nền tối): ván dở vẫn còn
     sh(`am force-stop ${PKG}`);
     launch();
     await sleep(6000);

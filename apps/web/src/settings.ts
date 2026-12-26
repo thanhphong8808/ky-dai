@@ -29,6 +29,7 @@ export function change(patch: Partial<Settings>): void {
 export function applyTheme(): void {
   const { theme } = settings.get();
   let dark = theme === 'dark';
-  if (theme === 'auto') dark = typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches;
+  // __night do vỏ Android đặt khi máy đổi sáng/tối lúc app đang mở
+  if (theme === 'auto') dark = window.__night ?? (typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
 }
