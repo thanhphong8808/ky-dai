@@ -1,0 +1,14 @@
+node_modules/
+dist/
+dist-single/
+out/
+*.keystore
+*.jks
+*.log
+.DS_Store
+apps/android/android/app/src/main/assets/public/
+apps/android/android/.gradle/
+apps/android/android/**/build/
+apps/android/android/local.properties
+playwright-report/
+test-results/

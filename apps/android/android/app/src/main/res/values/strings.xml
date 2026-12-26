@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- app_name và title_activity_main lấy từ app.config.json qua app/build.gradle -->
+<resources>
+    <string name="package_name">com.VexoLabs.KyDai</string>
+    <string name="custom_url_scheme">com.VexoLabs.KyDai</string>
+</resources>

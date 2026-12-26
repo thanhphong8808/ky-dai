@@ -1,0 +1,72 @@
+apply plugin: 'com.android.application'
+
+// Tên, mã app và phiên bản chỉ khai báo ở app.config.json tại gốc repo
+def appConfig = new groovy.json.JsonSlurper().parse(file("../../../../app.config.json"), "UTF-8")
+def buildNumber = (System.getenv("KYDAI_BUILD") ?: "1").toInteger()
+// Khóa ký lấy từ biến môi trường (GitHub Secrets), không bao giờ nằm trong repo
+def keyFile = System.getenv("KYDAI_KEYSTORE")
+
+android {
+    namespace = "com.VexoLabs.KyDai"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId appConfig.applicationId
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode buildNumber
+        versionName appConfig.version
+        resValue "string", "app_name", appConfig.name
+        resValue "string", "title_activity_main", appConfig.name
+        aaptOptions {
+             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    signingConfigs {
+        if (keyFile) {
+            upload {
+                storeFile file(keyFile)
+                storePassword System.getenv("KYDAI_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("KYDAI_KEY_ALIAS")
+                keyPassword System.getenv("KYDAI_KEYSTORE_PASSWORD")
+            }
+        }
+    }
+    buildFeatures { resValues true }
+    buildTypes {
+        debug { applicationIdSuffix ".thu" }
+        release {
+            // Không có khóa thì để trống chữ ký, ký sau
+            signingConfig keyFile ? signingConfigs.upload : null
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+        }
+    }
+}
+
+repositories {
+    flatDir{
+        dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation project(':capacitor-android')
+    implementation project(':capacitor-cordova-android-plugins')
+}
+
+apply from: 'capacitor.build.gradle'
+
+try {
+    def servicesJSON = file('google-services.json')
+    if (servicesJSON.text) {
+        apply plugin: 'com.google.gms.google-services'
+    }
+} catch(Exception e) {
+    logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
+}

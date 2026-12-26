@@ -1,0 +1,21 @@
+{
+  "name": "@kydai/web",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "build:single": "vite build --mode single"
+  },
+  "dependencies": {
+    "@capacitor-community/keep-awake": "^9.0.0",
+    "@capacitor/app": "^9.0.3",
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/haptics": "^9.0.0",
+    "@kydai/engine": "^0.2.0",
+    "@kydai/rules": "^0.2.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
+}

@@ -1,0 +1,138 @@
+# Mỗi lần đẩy code: test luật và máy đánh, đối chiếu 10.000 thế cờ, chơi thật trên trình duyệt,
+# build APK rồi chơi trọn ván trên máy ảo Android. APK release chưa ký được đưa lên nhánh ci-apk.
+name: Build và kiểm tra
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    name: Luật, máy đánh, trình duyệt
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - name: Đối chiếu 10.000 thế cờ với pyffish
+        run: |
+          pip install pyffish==0.0.91
+          python3 ci/doi_chieu_pyffish.py 10000
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Chơi thật trên trình duyệt
+        run: node --experimental-strip-types apps/web/e2e/play.mjs
+      - name: Chụp mọi màn hình
+        run: node apps/web/e2e/shots.mjs out/shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: anh-web, path: out/shots, if-no-files-found: ignore }
+
+  apk:
+    name: Build APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      KYDAI_BUILD: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - uses: gradle/actions/setup-gradle@v4
+      - run: npm ci
+      - run: npm run build
+      - run: npx cap sync android
+        working-directory: apps/android
+      - name: Build
+        working-directory: apps/android/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug assembleRelease bundleRelease --console=plain
+      - name: Kiểm tra gói
+        run: |
+          mkdir -p apk
+          cp apps/android/android/app/build/outputs/apk/debug/app-debug.apk apk/debug.apk
+          cp apps/android/android/app/build/outputs/apk/release/app-release-unsigned.apk apk/release-unsigned.apk
+          cp apps/android/android/app/build/outputs/bundle/release/app-release.aab apk/release-unsigned.aab
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          cp $BT/lib/apksigner.jar apk/
+          $BT/aapt2 dump badging apk/release-unsigned.apk | tee apk/thong-tin.txt | grep -E "^package|targetSdk|sdkVersion|uses-permission|application-label:"
+          grep -q "name='com.VexoLabs.KyDai'" apk/thong-tin.txt
+          grep -q "targetSdkVersion:'36'" apk/thong-tin.txt
+      - uses: actions/upload-artifact@v4
+        with: { name: apk, path: apk }
+
+  emulator:
+    name: Máy ảo Android API ${{ matrix.api }}
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [26, 34, 36]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with: { name: apk, path: apk }
+      - name: Bật KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Chơi trên máy ảo
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: node --experimental-strip-types ci/emulator.mjs ${{ matrix.api }} apk/debug.apk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'may-ao-${{ matrix.api }}', path: out/, if-no-files-found: ignore }
+      - name: Đưa ảnh lên nhánh ci-shots-api${{ matrix.api }}
+        if: always()
+        run: |
+          [ -d out ] || exit 0
+          cd out
+          tail -c 400000 api${{ matrix.api }}_logcat.txt > logcat-cuoi.txt 2>/dev/null || true
+          rm -f *_logcat.txt
+          git init -q -b shots
+          git config user.name "ci" && git config user.email "ci@users.noreply.github.com"
+          git add -A && git commit -q -m "Ảnh máy ảo API ${{ matrix.api }}, build ${{ github.run_number }}"
+          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" shots:ci-shots-api${{ matrix.api }}
+
+  unsigned:
+    name: Đưa bản chưa ký lên nhánh ci-apk
+    needs: [web, emulator]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: apk, path: apk }
+      - run: |
+          cd apk && rm -f debug.apk
+          echo "${{ github.run_number }} ${{ github.sha }}" > build.txt
+          git init -q -b apk
+          git config user.name "ci" && git config user.email "ci@users.noreply.github.com"
+          git add -A && git commit -q -m "Bản chưa ký, build ${{ github.run_number }}"
+          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" apk:ci-apk

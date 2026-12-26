@@ -1,0 +1,32 @@
+{
+  "name": "ky-dai",
+  "private": true,
+  "version": "0.2.0",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/web",
+    "apps/android"
+  ],
+  "scripts": {
+    "test": "vitest run",
+    "test:nightly": "KYDAI_NIGHTLY=1 vitest run packages/rules",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "dev": "npm run dev -w apps/web",
+    "build": "npm run build -w apps/web"
+  },
+  "devDependencies": {
+    "@fontsource/be-vietnam-pro": "^6.0.0",
+    "@fontsource/phudu": "^6.0.0",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "playwright-core": "^1.66.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2"
+  }
+}
