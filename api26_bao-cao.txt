@@ -1,0 +1,3 @@
+Android API 26, WebView versionName=69.0.3497.100
+Đạt: WebView cũ thì hiện trang hướng dẫn cập nhật
+Đạt: logcat không có crash hay ANR
