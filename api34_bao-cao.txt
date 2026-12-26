@@ -1,0 +1,8 @@
+Android API 34, WebView versionName=113.0.5672.136
+Màn hình 1080x2400, trang 412x842, dpr 2.625, lệch 0,128
+Lề trên 0.0, lề dưới -0.3
+Đạt: xuống nền 30 giây rồi quay lại, ván còn nguyên
+Đạt: chạm tay thật, thắng máy sau 51 lượt (Đen bị chiếu hết.)
+Cao thủ nghĩ 2.8 giây
+Đạt: đi qua mọi màn hình, sáng và tối
+Đạt: logcat không có crash hay ANR
